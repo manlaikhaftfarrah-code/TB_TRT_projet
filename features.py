@@ -9,6 +9,7 @@ Pour chaque radiographie :
 Utilisation (depuis le dossier du projet, environnement activé) :
     python features.py --n 20       # test rapide sur 20 images
     python features.py              # les 704 images (quelques minutes)
+    python features.py --method unet   # segmentation par U-Net
 """
 import argparse
 from pathlib import Path
@@ -20,8 +21,9 @@ from scipy import stats
 from skimage import measure
 from skimage.feature import graycomatrix, graycoprops, local_binary_pattern
 
+from unet_seg import segment_any
 from segmentation import (BASE, DEFAULT_ROOT, dice, image_dir, load_gray,
-                          load_mask, mask_dir, segment_lungs)
+                          likely_inverted, load_mask, mask_dir, segment_lungs)
 
 LEVELS = 32  # niveaux de gris pour la GLCM
 
@@ -129,7 +131,9 @@ def build_features(root, method="otsu", n=None, seed=0):
             skipped += 1
             continue
         img = load_gray(ip)
-        mask, st = segment_lungs(img, method)
+        if likely_inverted(img):   # même correction que dans predict.py
+            img = 255 - img
+        mask, st = segment_any(img, method)
         if not mask.any():
             print(f"  (segmentation vide pour l'id {img_id}, ignorée)")
             skipped += 1
@@ -151,7 +155,7 @@ def main():
     ap = argparse.ArgumentParser(description="Extraction de caractéristiques")
     ap.add_argument("--root", default=str(DEFAULT_ROOT), help="dossier tb_dataset")
     ap.add_argument("--n", type=int, default=0, help="nombre d'images (0 = toutes)")
-    ap.add_argument("--method", default="otsu", choices=("otsu", "body_otsu"))
+    ap.add_argument("--method", default="otsu", choices=("otsu", "body_otsu", "unet"))
     ap.add_argument("--out", default=str(BASE / "results"), help="dossier de sortie")
     args = ap.parse_args()
 

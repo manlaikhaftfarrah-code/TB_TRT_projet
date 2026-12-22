@@ -60,6 +60,15 @@ def load_mask(path, size=SIZE):
 # --------------------------------------------------------------------------
 # Étapes du pipeline
 # --------------------------------------------------------------------------
+def likely_inverted(img):
+    """Une radiographie normale a des coins sombres (air autour du corps) ;
+    si les coins sont clairs, l'image est probablement en négatif."""
+    k = max(SIZE // 10, 8)
+    corners = np.concatenate([img[:k, :k].ravel(), img[:k, -k:].ravel(),
+                              img[-k:, :k].ravel(), img[-k:, -k:].ravel()])
+    return float(np.median(corners)) > 140
+
+
 def preprocess(img):
     """Débruitage léger (gaussien) puis amélioration du contraste (CLAHE)."""
     blur = cv2.GaussianBlur(img, (5, 5), 0)

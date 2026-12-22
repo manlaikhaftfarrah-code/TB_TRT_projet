@@ -2,7 +2,7 @@
 ablation.py : quelles caractéristiques généralisent d'un hôpital à l'autre ?
 
 Pour chaque groupe de caractéristiques et pour 2 modèles, on mesure :
-  - l'AUC en validation croisée sur toutes les images (même distribution),
+  - l'AUC en validation croisée sur les images d'entraînement (même distribution),
   - l'AUC en entraînant sur un hôpital et en testant sur l'autre (avec un
     intervalle de confiance à 95 % par bootstrap).
 
@@ -16,7 +16,8 @@ import numpy as np
 import pandas as pd
 from sklearn.base import clone
 from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import StratifiedKFold, cross_val_predict
+from sklearn.model_selection import (StratifiedKFold, cross_val_predict,
+                                     train_test_split)
 
 from classifier import BASE, META_COLS, SEED, make_models
 
@@ -52,6 +53,8 @@ def main():
     args = ap.parse_args()
 
     df = pd.read_csv(args.features)
+    # même séparation que classifier.py : le test ne sert pas à choisir le modèle
+    df, _ = train_test_split(df, test_size=0.2, stratify=df["ptb"], random_state=SEED)
     y = df["ptb"].astype(int)
     cols = [c for c in df.columns if c not in META_COLS]
     g = groups_of(cols)

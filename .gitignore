@@ -1,4 +1,13 @@
 venv/
-data/
 __pycache__/
-*.joblib
+.ipynb_checkpoints/
+data/
+*.zip
+*.pt
+*.pth
+
+.venv/
+venv/
+
+.venv/
+venv/
